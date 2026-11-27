@@ -1,0 +1,63 @@
+{
+  "uid": "shoplab-red",
+  "title": "ShopLab — RED",
+  "tags": ["lab14"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Rate by service/route",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "min": 0 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job, route) (rate(http_requests_total[1m]))", "legendFormat": "{{job}} {{route}}" }
+      ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "5xx ratio by service",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job) (rate(http_requests_total{status=~\"5..\"}[5m])) / sum by (job) (rate(http_requests_total[5m]))", "legendFormat": "{{job}}" }
+      ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "p95 latency by route",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.95, sum by (route, le) (rate(http_request_duration_seconds_bucket{job=\"shop\"}[5m])))", "legendFormat": "{{route}}" }
+      ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Checkout error budget: burn rate",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "none", "min": 0 },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        { "refId": "A", "expr": "shop:checkout_error_ratio:rate1h / 0.005", "legendFormat": "burn 1h" },
+        { "refId": "B", "expr": "shop:checkout_error_ratio:rate6h / 0.005", "legendFormat": "burn 6h" },
+        { "refId": "C", "expr": "vector(14.4)", "legendFormat": "fast threshold 14.4" },
+        { "refId": "D", "expr": "vector(6)", "legendFormat": "slow threshold 6" }
+      ]
+    },
+    {
+      "id": 5, "type": "logs", "title": "Errors in logs (Loki)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "refId": "A", "expr": "{service=~\"shop|payments\"} | json | level=\"ERROR\"" }
+      ]
+    }
+  ]
+}
