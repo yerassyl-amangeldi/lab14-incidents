@@ -1,0 +1,3 @@
+# Copied from `docker compose logs -t webhook` at 16:24 UTC, 2026-11-27
+2026-11-27T16:14:51.107259677Z /pager [FIRING] CheckoutBurnRateFast {'service': 'shop', 'severity': 'page'} :: Checkout 5xx ratio 7.362% over 1h and 5m: burning error budget >14.4x (budget 0.5%)
+2026-11-27T16:22:47.918009176Z /pager [FIRING] TargetDown {'instance': 'payments:8000', 'job': 'payments', 'severity': 'page'} :: payments is down

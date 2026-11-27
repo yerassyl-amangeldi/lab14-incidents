@@ -237,3 +237,17 @@ A dashboard is code that people depend on in an incident. In git it has history 
 - Variant B was not done (only one variant is required).
 - Security observation, not part of the task: payments 1.1.0 writes the full `card_number` into the log line (`pay()` in `app.py`, `g.extra["card_number"]`). My own test request (`lab-student-1`) with a card number is in the logs. This is exactly the kind of leak the Variant B Task 4 is about; the fix there would be to log only the last 4 digits.
 - The starter `rules.yml` and `alertmanager.yml` were changed in place. Files bind-mounted into containers need the container restarted after an edit (the editor replaces the file, so the container keeps the old one).
+
+---
+
+## Screenshots and evidence
+
+- `screenshots/grafana-shoplab-red.jpg` — dashboard "ShopLab — RED" (Task 5), taken after the final restart: rate, 5xx ratio, p95, burn-rate threshold lines and the Loki error log panel.
+- `screenshots/prometheus-burn-rate-after-recreate.jpg` — Prometheus graph of `shop:checkout_error_ratio:rate1h / 0.005` after the stack was recreated. It shows only zeros because the incident-period data was lost (see below).
+- `screenshots/alertmanager-no-active-alerts.jpg` — Alertmanager with no active alerts after the drill and the rollback.
+- `evidence/webhook-log-until-1541.txt` and `evidence/webhook-log-until-1556.txt` — `docker compose logs -t webhook` saved before the stack was recreated. These are the source of the Task 3 counts.
+- `evidence/drill-notifications.txt` — the two notifications from the drill (`CheckoutBurnRateFast` on `/pager` at 16:14:51, `TargetDown` on `/pager` at 16:22:47).
+
+**Data loss, important:** Prometheus and Loki have no volumes in `compose.yaml`, so `docker compose down && docker compose up -d` (run at 16:27 to test the dashboard) erased their data, including the 15:26–16:21 incident period. This is why the screenshot of the incident graph could not be taken, and why the evidence above is saved as text. A real setup would keep TSDB and Loki data on a volume.
+
+**Rule fix made during the screenshot check:** the recording rules returned no value when there were no 5xx errors (an empty numerator makes the division empty). Each numerator now uses `or vector(0)`, so the ratio is 0 when the service is healthy. Verified: `shop:checkout_error_ratio:rate5m` = 0.0, `rate1h / 0.005` = 0.0, `rate6h` = 0.0.
